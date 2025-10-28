@@ -4,6 +4,7 @@ from fastapi import Depends, HTTPException, Body, APIRouter
 from database.orm import ToDo
 from api import CreateToDoRequest, ToDoListSchema, ToDoSchema
 from database.repository import ToDoRepository
+from schema.response import UpdateToDoRequest, ToDoSchema
 
 router = APIRouter(prefix="/todos")
 
@@ -44,19 +45,23 @@ def create_todo_handler(
     return ToDoSchema.from_orm(todo)
 
 
+
+
 @router.patch("/{todo_id}", status_code=200)
 def update_todo_handler(
         todo_id: int,
-        is_done: bool = Body(..., embed=True),
+        request: UpdateToDoRequest,  # <- Body 대신 Pydantic 모델
         todo_repo: ToDoRepository = Depends(ToDoRepository),
 ) -> ToDoSchema:
     todo: ToDo | None = todo_repo.get_todo_by_todo_id(todo_id=todo_id)
     if not todo:
         raise HTTPException(status_code=404, detail="ToDo Not Found")
 
-    todo.done() if is_done else todo.undone()
+    # is_done 값 적용
+    todo.done() if request.is_done else todo.undone()
     todo: ToDo = todo_repo.update_todo(todo=todo)
     return ToDoSchema.from_orm(todo)
+
 
 
 @router.delete("/{todo_id}", status_code=204)
